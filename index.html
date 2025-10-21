@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kantin Digital SMAN 1 Dramaga</title>
+    
+    <!-- Supabase JS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* gray-50 */
+        }
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .modal {
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+         #loader {
+            border-top-color: #4f46e5;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <!-- Main Container -->
+    <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">
+                Kantin Digital SMAN 1 Dramaga
+            </h1>
+            <p class="mt-1 text-base text-gray-600">Pesan makanan favoritmu di SMAN 1 Dramaga jadi lebih mudah!</p>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Menu Section -->
+            <div class="lg:col-span-2">
+                <h2 class="text-2xl font-bold mb-6">Menu Hari Ini</h2>
+                <div id="menu-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 relative">
+                    <!-- Loader -->
+                    <div id="menu-loader" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 z-10">
+                        <div id="loader" class="w-12 h-12 border-4 border-gray-200 rounded-full"></div>
+                    </div>
+                    <!-- Menu items will be injected here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Order Summary Section -->
+            <aside class="lg:col-span-1">
+                <div class="sticky top-8 bg-white p-6 rounded-2xl shadow-lg">
+                    <!-- School Balance -->
+                    <div class="mb-6 p-4 bg-indigo-50 rounded-lg">
+                        <div class="flex justify-between items-center mb-1">
+                            <p class="text-sm font-medium text-indigo-800">Saldo Anda</p>
+                            <button id="topup-button" class="text-sm font-semibold text-indigo-600 hover:underline">Top Up</button>
+                        </div>
+                        <p id="school-balance" class="text-2xl font-bold text-indigo-900 text-left">Rp 0</p>
+                    </div>
+
+                    <h2 class="text-2xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-shopping-cart mr-3 text-indigo-500"></i>
+                        Pesanan Anda
+                    </h2>
+
+                    <!-- Cart Items -->
+                    <div id="cart-items" class="space-y-4 max-h-72 overflow-y-auto pr-2">
+                         <!-- Cart items will be injected here -->
+                    </div>
+                    
+                    <p id="empty-cart-message" class="text-center text-gray-500 py-8">Keranjang belanja masih kosong.</p>
+                    
+                    <!-- Order Total & Payment -->
+                    <div id="order-summary" class="hidden">
+                        <div class="border-t border-gray-200 mt-6 pt-6">
+                            <div class="flex justify-between items-center text-lg font-semibold">
+                                <span>Total</span>
+                                <span id="cart-total">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="mt-6">
+                            <h3 class="text-lg font-semibold mb-3">Metode Pembayaran</h3>
+                            <div class="space-y-2">
+                                <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-500">
+                                    <input type="radio" name="payment" value="qris" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300" checked>
+                                    <span class="ml-3 font-medium">QRIS</span>
+                                </label>
+                                <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-500">
+                                    <input type="radio" name="payment" value="saldo-sekolah" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
+                                    <span class="ml-3 font-medium">Saldo Sekolah</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Checkout Button -->
+                        <button id="checkout-button" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-xl mt-8 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-300">
+                            Pesan Sekarang
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+        
+        <!-- Admin Panel Toggle Button -->
+        <div class="text-center mt-12 border-t pt-6">
+            <button id="admin-toggle-button" class="bg-gray-700 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-800 transition-colors">
+                <i class="fas fa-user-shield mr-2"></i> Tampilkan Panel Admin
+            </button>
+        </div>
+
+        <!-- Admin Section (Hidden by default) -->
+        <section id="admin-panel" class="hidden mt-8 bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-3xl font-bold mb-6 text-center text-gray-800">Rekapan Admin</h2>
+            
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-blue-100 p-6 rounded-xl text-center">
+                    <p class="text-sm font-medium text-blue-800">Total Pemasukan</p>
+                    <p id="admin-total-revenue" class="text-3xl font-bold text-blue-900 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-green-100 p-6 rounded-xl text-center">
+                    <p class="text-sm font-medium text-green-800">Pemasukan (QRIS)</p>
+                    <p id="admin-qris-revenue" class="text-3xl font-bold text-green-900 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-indigo-100 p-6 rounded-xl text-center">
+                    <p class="text-sm font-medium text-indigo-800">Pemasukan (Saldo Sekolah)</p>
+                    <p id="admin-saldo-revenue" class="text-3xl font-bold text-indigo-900 mt-1">Rp 0</p>
+                </div>
+            </div>
+
+            <!-- Transaction History Table -->
+            <h3 class="text-2xl font-bold mb-4">Riwayat Transaksi</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white border border-gray-200 rounded-lg">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Metode Bayar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transaction-history-body" class="divide-y divide-gray-200">
+                        <!-- History will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 text-center max-w-md w-full">
+            <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-5">
+                <i class="fas fa-check text-4xl text-green-600"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900">Pesanan Berhasil!</h3>
+            <p class="text-gray-600 mt-2">Terima kasih! Pesananmu sedang disiapkan.</p>
+            <button id="close-modal-button" class="mt-6 w-full bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Up Modal -->
+    <div id="topup-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Top Up Saldo Sekolah</h3>
+            <div class="mb-4">
+                <label for="topup-amount" class="block text-sm font-medium text-gray-700 text-left">Jumlah Top Up (Rp)</label>
+                <input type="number" id="topup-amount" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="flex gap-2 mb-6">
+                <button class="topup-quick-amount flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200" data-amount="10000">10rb</button>
+                <button class="topup-quick-amount flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200" data-amount="20000">20rb</button>
+                <button class="topup-quick-amount flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200" data-amount="50000">50rb</button>
+            </div>
+            <div class="flex gap-4">
+                <button id="close-topup-modal-button" class="flex-1 bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Batal</button>
+                <button id="confirm-topup-button" class="flex-1 bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700">Konfirmasi</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function () {
+            // --- 1. PENGATURAN KONEKSI SUPABASE ---
+            // GANTI DENGAN URL DAN KUNCI ANON DARI PROYEK SUPABASE ANDA
+            const SUPABASE_URL = 'https://vzbipaoifpkplhddgjlq.supabase.co'; 
+            const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ6YmlwYW9pZnBrcGxoZGRnamxxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAyOTcwNzQsImV4cCI6MjA3NTg3MzA3NH0.vNiIambFjAatOk73-h5OE-b6MiR2_qj2t2wmGxd7p4U';
+
+            // Cek jika URL atau Kunci belum diisi
+            if (SUPABASE_URL.includes('URL_PROYEK_ANDA') || SUPABASE_ANON_KEY === '' || SUPABASE_ANON_KEY.includes('KUNCI_ANON_ANDA')) {
+                document.body.innerHTML = `<div class="h-screen flex items-center justify-center"><div class="text-center p-8 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded-lg">
+                    <h2 class="font-bold text-xl mb-2">Konfigurasi Diperlukan</h2>
+                    <p>Silakan buka file <strong>index.html</strong>, cari bagian "PENGATURAN KONEKSI SUPABASE", dan ganti isinya dengan URL dan Kunci Anon dari proyek Supabase Anda.</p>
+                    <p class="mt-2 text-sm">Anda bisa mendapatkan informasi ini dari dasbor Supabase di bagian Settings > API.</p>
+                </div></div>`;
+                return;
+            }
+            
+            const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            // --- DATA ---
+            let schoolBalance = 50000;
+            let menuData = [];
+            let cart = [];
+
+            // --- DOM ELEMENTS (MENU & CART) ---
+            const menuList = document.getElementById('menu-list');
+            const menuLoader = document.getElementById('menu-loader');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartTotalElement = document.getElementById('cart-total');
+            const emptyCartMessage = document.getElementById('empty-cart-message');
+            const orderSummary = document.getElementById('order-summary');
+            const checkoutButton = document.getElementById('checkout-button');
+            const successModal = document.getElementById('success-modal');
+            const closeModalButton = document.getElementById('close-modal-button');
+            const schoolBalanceElement = document.getElementById('school-balance');
+            const paymentRadios = document.querySelectorAll('input[name="payment"]');
+            
+            // --- DOM ELEMENTS (TOP UP) ---
+            const topupButton = document.getElementById('topup-button');
+            const topupModal = document.getElementById('topup-modal');
+            const closeTopupModalButton = document.getElementById('close-topup-modal-button');
+            const confirmTopupButton = document.getElementById('confirm-topup-button');
+            const topupAmountInput = document.getElementById('topup-amount');
+            const topupQuickAmountButtons = document.querySelectorAll('.topup-quick-amount');
+
+            // --- DOM ELEMENTS (ADMIN) ---
+            const adminToggleButton = document.getElementById('admin-toggle-button');
+            const adminPanel = document.getElementById('admin-panel');
+            const adminTotalRevenue = document.getElementById('admin-total-revenue');
+            const adminQrisRevenue = document.getElementById('admin-qris-revenue');
+            const adminSaldoRevenue = document.getElementById('admin-saldo-revenue');
+            const transactionHistoryBody = document.getElementById('transaction-history-body');
+
+            // --- FUNCTIONS ---
+            const formatRupiah = (number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+
+            const renderBalance = () => { schoolBalanceElement.textContent = formatRupiah(schoolBalance); };
+            
+            const renderMenu = () => {
+                if (menuData.length === 0) {
+                    menuList.innerHTML = `<p class="col-span-full text-center text-gray-500">Gagal memuat menu atau menu masih kosong.</p>`;
+                    return;
+                }
+
+                let menuHTML = '';
+                const vendors = [...new Set(menuData.map(item => item.vendor))];
+                vendors.forEach(vendor => {
+                    menuHTML += `<div class="col-span-1 sm:col-span-2 xl:col-span-3"><h3 class="text-xl font-bold text-gray-800 mb-4 mt-8 border-b-2 border-indigo-200 pb-2">${vendor}</h3></div>`;
+                    menuData.filter(item => item.vendor === vendor).forEach(item => {
+                        menuHTML += `
+                            <div class="menu-card bg-white rounded-xl shadow-md overflow-hidden transition-all duration-300 flex flex-col">
+                                <img src="${item.image}" alt="${item.name}" class="w-full h-40 object-cover">
+                                <div class="p-4 flex flex-col flex-grow">
+                                    <div class="flex-grow"><h3 class="font-bold text-lg truncate">${item.name}</h3><p class="text-sm text-gray-500">${item.category}</p></div>
+                                    <div class="flex justify-between items-center mt-4">
+                                        <span class="font-semibold text-indigo-600 text-lg">${formatRupiah(item.price)}</span>
+                                        <button onclick="addToCart(${item.id})" class="bg-indigo-100 text-indigo-700 font-semibold px-4 py-2 rounded-lg text-sm hover:bg-indigo-200 transition-colors">+ Tambah</button>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                });
+                menuList.innerHTML = menuHTML;
+            };
+
+            const validateCheckoutButton = () => {
+                const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+                const selectedPayment = document.querySelector('input[name="payment"]:checked').value;
+                if (selectedPayment === 'saldo-sekolah' && total > schoolBalance) {
+                    checkoutButton.disabled = true;
+                    checkoutButton.textContent = 'Saldo Tidak Cukup';
+                    checkoutButton.classList.add('bg-gray-400', 'cursor-not-allowed');
+                    checkoutButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                } else {
+                    checkoutButton.disabled = false;
+                    checkoutButton.textContent = 'Pesan Sekarang';
+                    checkoutButton.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                    checkoutButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                }
+            };
+
+            const updateCartUI = () => {
+                if (cart.length === 0) {
+                    emptyCartMessage.style.display = 'block';
+                    orderSummary.style.display = 'none';
+                    cartItemsContainer.innerHTML = '';
+                } else {
+                    emptyCartMessage.style.display = 'none';
+                    orderSummary.style.display = 'block';
+                    cartItemsContainer.innerHTML = cart.map((item, index) => `
+                        <div class="flex items-center justify-between">
+                            <div><p class="font-semibold">${item.name}</p><p class="text-sm text-gray-500">${formatRupiah(item.price)}</p></div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex items-center border rounded-md">
+                                     <button onclick="changeQuantity(${item.id}, -1)" class="px-2 py-1">-</button>
+                                     <span class="px-2 font-medium">${item.quantity}</span>
+                                     <button onclick="changeQuantity(${item.id}, 1)" class="px-2 py-1">+</button>
+                                </div>
+                                <button onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                        </div>`).join('');
+                    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+                    cartTotalElement.textContent = formatRupiah(total);
+                }
+                validateCheckoutButton();
+            };
+            
+            window.addToCart = (itemId) => {
+                const itemToAdd = menuData.find(item => item.id === itemId);
+                const existingItem = cart.find(item => item.id === itemId);
+                if (existingItem) existingItem.quantity++;
+                else cart.push({ ...itemToAdd, quantity: 1 });
+                updateCartUI();
+            };
+
+            window.removeFromCart = (itemIndex) => {
+                cart.splice(itemIndex, 1);
+                updateCartUI();
+            };
+            
+            window.changeQuantity = (itemId, change) => {
+                const cartItem = cart.find(item => item.id === itemId);
+                if(cartItem) {
+                    cartItem.quantity += change;
+                    if(cartItem.quantity <= 0) cart = cart.filter(item => item.id !== itemId);
+                }
+                updateCartUI();
+            };
+
+            const handleCheckout = async () => {
+                if (cart.length === 0) return;
+                const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+                const selectedPayment = document.querySelector('input[name="payment"]:checked').value;
+                if (selectedPayment === 'saldo-sekolah') {
+                    if (schoolBalance >= total) {
+                        schoolBalance -= total;
+                        renderBalance();
+                    } else return;
+                }
+                
+                // Siapkan data untuk dikirim ke Supabase
+                const transactionData = {
+                    items: cart.map(item => ({ name: item.name, quantity: item.quantity, price: item.price })), // Supabase menangani JSON
+                    total: total,
+                    payment_method: selectedPayment.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())
+                };
+
+                // Simpan transaksi ke tabel 'transactions' di Supabase
+                const { error } = await supabaseClient.from('transactions').insert([transactionData]);
+
+                if (error) {
+                    console.error('Error saving transaction:', error);
+                    alert('Gagal menyimpan transaksi. Silakan coba lagi.');
+                    return;
+                }
+
+                successModal.classList.remove('hidden');
+                cart = [];
+                updateCartUI();
+                await renderAdminRecap(); // Update panel admin setelah checkout
+            };
+
+            const handleTopUp = () => {
+                const amount = parseInt(topupAmountInput.value, 10);
+                if (!isNaN(amount) && amount > 0) {
+                    schoolBalance += amount;
+                    renderBalance();
+                    validateCheckoutButton();
+                    topupAmountInput.value = '';
+                    topupModal.classList.add('hidden');
+                }
+            };
+            
+            const renderAdminRecap = async () => {
+                // Ambil data dari tabel 'transactions' di Supabase
+                const { data: history, error } = await supabaseClient.from('transactions').select('*').order('created_at', { ascending: false });
+
+                if (error) {
+                    console.error('Error fetching history:', error);
+                    transactionHistoryBody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-red-500">Gagal memuat riwayat transaksi.</td></tr>`;
+                    return;
+                }
+
+                let totalRevenue = 0, qrisRevenue = 0, saldoRevenue = 0;
+                history.forEach(trx => {
+                    totalRevenue += trx.total;
+                    if (trx.payment_method === 'Qris') qrisRevenue += trx.total;
+                    else saldoRevenue += trx.total;
+                });
+                adminTotalRevenue.textContent = formatRupiah(totalRevenue);
+                adminQrisRevenue.textContent = formatRupiah(qrisRevenue);
+                adminSaldoRevenue.textContent = formatRupiah(saldoRevenue);
+                if (history.length === 0) {
+                    transactionHistoryBody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-gray-500">Belum ada transaksi.</td></tr>`;
+                } else {
+                    transactionHistoryBody.innerHTML = history.map(trx => `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${new Date(trx.created_at).toLocaleString('id-ID')}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">${trx.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">${formatRupiah(trx.total)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${trx.payment_method}</td>
+                        </tr>
+                    `).join('');
+                }
+            };
+            
+            async function fetchMenuData() {
+                const { data, error } = await supabaseClient.from('menu').select('*');
+                menuLoader.classList.add('hidden');
+                if (error) {
+                    console.error('Error fetching menu:', error);
+                    menuData = [];
+                } else {
+                    menuData = data;
+                }
+                renderMenu();
+            }
+
+            // --- EVENT LISTENERS ---
+            checkoutButton.addEventListener('click', handleCheckout);
+            closeModalButton.addEventListener('click', () => successModal.classList.add('hidden'));
+            paymentRadios.forEach(radio => radio.addEventListener('change', validateCheckoutButton));
+            topupButton.addEventListener('click', () => topupModal.classList.remove('hidden'));
+            closeTopupModalButton.addEventListener('click', () => topupModal.classList.add('hidden'));
+            confirmTopupButton.addEventListener('click', handleTopUp);
+            topupQuickAmountButtons.forEach(button => button.addEventListener('click', () => topupAmountInput.value = button.dataset.amount));
+            adminToggleButton.addEventListener('click', () => {
+                const isHidden = adminPanel.classList.toggle('hidden');
+                adminToggleButton.innerHTML = isHidden 
+                    ? '<i class="fas fa-user-shield mr-2"></i> Tampilkan Panel Admin' 
+                    : '<i class="fas fa-eye-slash mr-2"></i> Sembunyikan Panel Admin';
+                if (!isHidden) {
+                    renderAdminRecap(); // Muat ulang data saat panel dibuka
+                }
+            });
+
+            // --- INITIAL RENDER ---
+            renderBalance();
+            await fetchMenuData(); // Ambil data menu dari Supabase
+            updateCartUI();
+            await renderAdminRecap(); // Muat data admin saat pertama kali
+        });
+    </script>
+</body>
+</html>
+
